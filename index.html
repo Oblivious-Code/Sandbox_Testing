@@ -2,48 +2,102 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Port Vance — 3D Mech, Car & Flight Sandbox</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body { overflow: hidden; background: #0b0f17; font-family: 'Segoe UI', system-ui, sans-serif; color: #f1f5f9; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0b0f17; font-family: 'Segoe UI', system-ui, sans-serif; color: #f1f5f9;
+      touch-action: none;
+    }
+    canvas { display: block; touch-action: none; }
+
     #hud {
-      position: fixed; top: 16px; left: 16px; z-index: 10;
-      background: rgba(10, 15, 25, 0.78); backdrop-filter: blur(8px);
+      position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); z-index: 10;
+      background: rgba(10, 15, 25, 0.8); backdrop-filter: blur(8px);
       border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px;
-      padding: 14px 18px; min-width: 270px; box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+      padding: 10px 14px; min-width: 195px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
     }
-    #hud h1 { font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; color: #38bdf8; margin-bottom: 6px; }
-    .stat { font-size: 13px; margin: 4px 0; display: flex; justify-content: space-between; }
+    #hud h1 { font-size: 13px; letter-spacing: 1.2px; text-transform: uppercase; color: #38bdf8; margin-bottom: 4px; }
+    .stat { font-size: 12px; margin: 2px 0; display: flex; justify-content: space-between; gap: 10px; }
     .stat span:last-child { font-weight: 700; color: #f8fafc; }
+
+    #glb-note {
+      position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 10;
+      background: rgba(10, 15, 25, 0.8); border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px; padding: 8px 12px; font-size: 11px; max-width: 220px; color: #cbd5e1;
+      text-align: right;
+    }
+    #glb-upload-btn {
+      margin-top: 6px; padding: 5px 9px; font-size: 11px; font-weight: 600;
+      background: #0284c7; color: #fff; border: none; border-radius: 6px; cursor: pointer;
+    }
+    #glb-file-input { display: none; }
+
     #prompt {
-      position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.9); border: 1px solid #38bdf8;
-      padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 600;
-      display: none; z-index: 10; box-shadow: 0 4px 20px rgba(56, 189, 248, 0.35);
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -120px);
+      background: rgba(15, 23, 42, 0.92); border: 1px solid #38bdf8;
+      padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      display: none; z-index: 12; white-space: nowrap; box-shadow: 0 4px 20px rgba(56, 189, 248, 0.35);
     }
+
     #hotwire-bar-wrap {
-      position: fixed; bottom: 140px; left: 50%; transform: translateX(-50%);
-      width: 260px; background: rgba(15, 23, 42, 0.92); border: 1px solid #f59e0b;
-      border-radius: 8px; padding: 8px 12px; display: none; z-index: 10; text-align: center;
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -165px);
+      width: 220px; background: rgba(15, 23, 42, 0.94); border: 1px solid #f59e0b;
+      border-radius: 8px; padding: 8px 12px; display: none; z-index: 12; text-align: center;
     }
-    #hotwire-label { font-size: 12px; color: #fbbf24; margin-bottom: 5px; font-weight: 700; letter-spacing: 0.5px; }
+    #hotwire-label { font-size: 11px; color: #fbbf24; margin-bottom: 5px; font-weight: 700; letter-spacing: 0.5px; }
     #hotwire-track { width: 100%; height: 8px; background: #1e293b; border-radius: 4px; overflow: hidden; }
     #hotwire-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #f59e0b, #ef4444); }
+
     #controls {
-      position: fixed; bottom: 16px; left: 16px; z-index: 10;
-      background: rgba(10, 15, 25, 0.72); backdrop-filter: blur(6px);
-      border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;
-      padding: 10px 14px; font-size: 12px; line-height: 1.6; color: #cbd5e1;
-    }
-    #glb-note {
-      position: fixed; top: 16px; right: 16px; z-index: 10;
-      background: rgba(10, 15, 25, 0.75); border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 8px; padding: 10px 14px; font-size: 12px; max-width: 260px; color: #94a3b8;
+      position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 9;
+      background: rgba(10, 15, 25, 0.68); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px; padding: 5px 10px; font-size: 11px; color: #94a3b8;
+      white-space: nowrap; pointer-events: none;
     }
     kbd {
       background: #1e293b; border: 1px solid #475569; border-radius: 4px;
-      padding: 1px 5px; font-size: 11px; color: #f8fafc;
+      padding: 0 4px; font-size: 10px; color: #f8fafc;
+    }
+
+    /* --- VIRTUAL JOYSTICK & TOUCH BUTTONS --- */
+    #stick-zone {
+      position: fixed; bottom: max(22px, env(safe-area-inset-bottom)); left: max(20px, env(safe-area-inset-left));
+      width: 132px; height: 132px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.45); border: 2px solid rgba(148, 163, 184, 0.35);
+      z-index: 15; touch-action: none;
+    }
+    #stick-knob {
+      position: absolute; top: 50%; left: 50%; width: 52px; height: 52px;
+      margin-left: -26px; margin-top: -26px; border-radius: 50%;
+      background: rgba(56, 189, 248, 0.78); border: 2px solid #e0f2fe;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.4); pointer-events: none;
+    }
+
+    #action-pad {
+      position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); right: max(20px, env(safe-area-inset-right));
+      display: flex; flex-direction: column; gap: 12px; align-items: flex-end; z-index: 15;
+    }
+    .touch-btn {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(6px);
+      border: 2px solid rgba(255, 255, 255, 0.25); color: #f8fafc;
+      font-size: 12px; font-weight: 700; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 2px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45); touch-action: none;
+    }
+    .touch-btn.active, .touch-btn:active {
+      background: rgba(56, 189, 248, 0.35); border-color: #38bdf8; transform: scale(0.95);
+    }
+    .touch-btn span.key-tag { font-size: 15px; color: #38bdf8; line-height: 1; }
+    .touch-btn span.lbl { font-size: 9px; letter-spacing: 0.4px; color: #cbd5e1; }
+
+    @media (max-width: 640px) {
+      #controls { display: none; }
+      #glb-note { max-width: 155px; padding: 7px 9px; font-size: 10px; }
+      #hud { min-width: 165px; padding: 8px 11px; }
     }
   </style>
   <script type="importmap">
@@ -61,12 +115,13 @@
     <div class="stat"><span>Mode:</span><span id="ui-mode">ON FOOT</span></div>
     <div class="stat"><span>Speed:</span><span id="ui-speed">0 km/h</span></div>
     <div class="stat"><span>Altitude:</span><span id="ui-alt">0 m</span></div>
-    <div class="stat"><span>Heat Level:</span><span id="ui-heat" style="color:#4ade80;">CLEAN</span></div>
+    <div class="stat"><span>Heat:</span><span id="ui-heat" style="color:#4ade80;">CLEAN</span></div>
   </div>
 
   <div id="glb-note">
-    <strong style="color:#e2e8f0;">GLB Model Ready:</strong><br/>
-    Drop <kbd>assets/car.glb</kbd>, <kbd>mech.glb</kbd>, <kbd>plane.glb</kbd>, or <kbd>player.glb</kbd> in your repo—or drag & drop a <kbd>.glb</kbd> file right onto this screen!
+    <div><strong>GLB Models:</strong> <kbd>assets/*.glb</kbd> or drag & drop</div>
+    <button id="glb-upload-btn" type="button">Load .GLB File</button>
+    <input id="glb-file-input" type="file" accept=".glb" />
   </div>
 
   <div id="hotwire-bar-wrap">
@@ -76,10 +131,23 @@
 
   <div id="prompt">Hold [E] to Hijack</div>
 
+  <div id="stick-zone">
+    <div id="stick-knob"></div>
+  </div>
+
+  <div id="action-pad">
+    <button id="btn-f" class="touch-btn" type="button">
+      <span class="key-tag">F</span>
+      <span class="lbl">SMASH/BOOST</span>
+    </button>
+    <button id="btn-e" class="touch-btn" type="button">
+      <span class="key-tag">E</span>
+      <span class="lbl">USE / HOLD</span>
+    </button>
+  </div>
+
   <div id="controls">
-    <kbd>W A S D</kbd> Move / Steer  |  <kbd>Shift</kbd> Sprint / Boost<br/>
-    <kbd>E</kbd> Enter / Hijack / Exit  |  <kbd>Mouse Drag</kbd> Orbit Camera<br/>
-    <strong>Plane:</strong> <kbd>W</kbd> Throttle  <kbd>S</kbd> Brake  <kbd>Up/Down</kbd> Pitch  |  <strong>Mech:</strong> <kbd>F</kbd> Smash
+    <kbd>WASD</kbd> Move  |  <kbd>E</kbd> Enter/Hijack/Exit  |  <kbd>F</kbd> Smash/Boost  |  <kbd>Drag</kbd> Orbit Cam
   </div>
 
   <script type="module">
@@ -101,7 +169,7 @@
     renderer.toneMappingExposure = 1.08;
     document.body.appendChild(renderer.domElement);
 
-    // --- LIGHTING (REALISTIC SUN + SKY HEMISPHERE) ---
+    // --- LIGHTING ---
     const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3f3f46, 0.75);
     scene.add(hemiLight);
 
@@ -120,12 +188,12 @@
     sunLight.shadow.bias = -0.0005;
     scene.add(sunLight);
 
-    // --- PROCEDURAL REALISTIC TEXTURES ---
+    // --- PROCEDURAL TEXTURES ---
     function makeAsphaltTexture() {
       const c = document.createElement('canvas'); c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#262930'; ctx.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 4000; i++) {
+      for (let i = 0; i < 3000; i++) {
         ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.08)';
         ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
       }
@@ -152,21 +220,23 @@
       return tex;
     }
 
-    // --- WORLD ENVIRONMENT (TOWN, HARBOR & AIRSTRIP) ---
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x3b4d3b, roughness: 0.92 });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), groundMat);
+    // --- WORLD ENVIRONMENT ---
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(1600, 1600),
+      new THREE.MeshStandardMaterial({ color: 0x3b4d3b, roughness: 0.92 })
+    );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // Ocean / Harbor Water
-    const waterMat = new THREE.MeshStandardMaterial({ color: 0x0e4d64, roughness: 0.18, metalness: 0.65 });
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(1600, 600), waterMat);
+    const water = new THREE.Mesh(
+      new THREE.PlaneGeometry(1600, 600),
+      new THREE.MeshStandardMaterial({ color: 0x0e4d64, roughness: 0.18, metalness: 0.65 })
+    );
     water.rotation.x = -Math.PI / 2;
     water.position.set(0, 0.08, -480);
     scene.add(water);
 
-    // Roads & Runway
     const roadTex = makeAsphaltTexture();
     roadTex.repeat.set(1, 28);
     const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 });
@@ -179,20 +249,19 @@
     crossRoad.rotation.x = -Math.PI / 2; crossRoad.position.set(0, 0.045, 20);
     crossRoad.receiveShadow = true; scene.add(crossRoad);
 
-    // Municipal Airstrip (East side of town)
-    const runwayMat = new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.8 });
-    const runway = new THREE.Mesh(new THREE.PlaneGeometry(26, 360), runwayMat);
+    const runway = new THREE.Mesh(
+      new THREE.PlaneGeometry(26, 360),
+      new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.8 })
+    );
     runway.rotation.x = -Math.PI / 2; runway.position.set(135, 0.05, -20);
     runway.receiveShadow = true; scene.add(runway);
 
-    // Runway Center Stripes
     for (let z = -180; z <= 140; z += 22) {
       const stripe = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
       stripe.rotation.x = -Math.PI / 2; stripe.position.set(135, 0.07, z);
       scene.add(stripe);
     }
 
-    // Town Buildings & Static Colliders
     const buildingColliders = [];
     const breakables = [];
     const palette = ['#64748b', '#78716c', '#52525b', '#94a3b8', '#475569'];
@@ -209,7 +278,6 @@
       buildingColliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, height: h });
     }
 
-    // Downtown Blocks
     addBuilding(-32, -25, 26, 36, 26);
     addBuilding(-32, -65, 28, 52, 24);
     addBuilding(-72, -30, 24, 24, 30);
@@ -220,7 +288,6 @@
     addBuilding(34, 62, 26, 22, 28);
     addBuilding(74, 65, 24, 16, 24);
 
-    // Destructible Barriers & Shipping Crates (Mech can smash through!)
     function addBreakableCrate(x, z, color = 0xb45309) {
       const mesh = new THREE.Mesh(
         new THREE.BoxGeometry(3.2, 2.8, 3.2),
@@ -236,7 +303,7 @@
     addBreakableCrate(55, 20, 0x0369a1);
     addBreakableCrate(59, 18, 0xb45309);
 
-    // --- PROCEDURAL FALLBACK MODELS + GLB LOADER ---
+    // --- FALLBACK MODELS & GLB LOADER ---
     const gltfLoader = new GLTFLoader();
 
     function buildFallbackPlayer() {
@@ -267,14 +334,11 @@
       const g = new THREE.Group();
       const yellow = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.45, roughness: 0.4 });
       const dark = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.35 });
-      // Legs
       const legL = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.6, 0.85), dark); legL.position.set(-1.05, 1.3, 0); legL.castShadow = true; g.add(legL);
       const legR = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.6, 0.85), dark); legR.position.set(1.05, 1.3, 0); legR.castShadow = true; g.add(legR);
-      // Torso & Roll Cage
       const torso = new THREE.Mesh(new THREE.BoxGeometry(2.7, 2.3, 2.2), yellow); torso.position.set(0, 3.6, 0); torso.castShadow = true; g.add(torso);
       const visor = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.1, 0.3), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4, roughness: 0.1 }));
       visor.position.set(0, 3.8, 1.05); g.add(visor);
-      // Hydraulic Claws
       const armL = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.4, 0.75), yellow); armL.position.set(-1.85, 3.1, 0.6); armL.rotation.x = -0.35; armL.castShadow = true; g.add(armL);
       const armR = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.4, 0.75), yellow); armR.position.set(1.85, 3.1, 0.6); armR.rotation.x = -0.35; armR.castShadow = true; g.add(armR);
       g.userData.legs = [legL, legR];
@@ -295,7 +359,6 @@
       return g;
     }
 
-    // Helper to swap any entity's mesh with an external .glb file
     function loadCustomGLB(entity, urlOrBuffer, targetHeight) {
       const onLoaded = (gltf) => {
         const model = gltf.scene;
@@ -304,7 +367,6 @@
         const scale = targetHeight / Math.max(size.y, 0.01);
         model.scale.setScalar(scale);
 
-        // Center horizontally and rest bottom at y = 0
         const scaledBox = new THREE.Box3().setFromObject(model);
         const center = new THREE.Vector3(); scaledBox.getCenter(center);
         model.position.set(-center.x, -scaledBox.min.y, -center.z);
@@ -315,18 +377,18 @@
       };
 
       if (typeof urlOrBuffer === 'string') {
-        gltfLoader.load(urlOrBuffer, onLoaded, undefined, () => { /* Keep fallback if file not in repo yet */ });
+        gltfLoader.load(urlOrBuffer, onLoaded, undefined, () => {});
       } else {
         gltfLoader.parse(urlOrBuffer, '', onLoaded);
       }
     }
 
-    // --- GAME ENTITIES (PHYSICAL & PERSISTENT IN WORLD) ---
+    // --- ENTITIES ---
     const player = {
       type: 'FOOT', name: 'ON FOOT',
       mesh: buildFallbackPlayer(),
       pos: new THREE.Vector3(0, 0, 12),
-      yaw: 0, speed: 0, radius: 0.6
+      yaw: 0, speed: 0, radius: 0.6, targetH: 1.8
     };
     scene.add(player.mesh);
     loadCustomGLB(player, 'assets/player.glb', 1.8);
@@ -340,14 +402,14 @@
         hotwireTime: 1.2, hotwired: true, heat: 0, radius: 2.2, targetH: 1.7
       },
       {
-        type: 'MECH', name: 'MULE-40 INDUSTRIAL MECH',
+        type: 'MECH', name: 'MULE-40 MECH',
         mesh: buildFallbackMech(),
         pos: new THREE.Vector3(52, 0, 12),
         yaw: -Math.PI / 2, pitch: 0, roll: 0, speed: 0,
         hotwireTime: 2.2, hotwired: false, heat: 1, radius: 2.6, targetH: 5.0
       },
       {
-        type: 'PLANE', name: 'CESSNA SMUGGLER PROP',
+        type: 'PLANE', name: 'SMUGGLER PROP',
         mesh: buildFallbackPlane(),
         pos: new THREE.Vector3(135, 0, 110),
         yaw: Math.PI, pitch: 0, roll: 0, speed: 0,
@@ -362,11 +424,12 @@
       loadCustomGLB(v, `assets/${v.type.toLowerCase()}.glb`, v.targetH);
     });
 
-    // --- DRAG & DROP .GLB SUPPORT IN BROWSER ---
-    window.addEventListener('dragover', e => e.preventDefault());
-    window.addEventListener('drop', e => {
-      e.preventDefault();
-      const file = e.dataTransfer.files[0];
+    // --- FILE PICKER & DRAG-AND-DROP .GLB ---
+    let activeVehicle = null;
+    const uploadBtn = document.getElementById('glb-upload-btn');
+    const fileInput = document.getElementById('glb-file-input');
+
+    function applyGLBFile(file) {
       if (!file || !file.name.toLowerCase().endsWith('.glb')) return;
       const reader = new FileReader();
       reader.onload = () => {
@@ -374,25 +437,122 @@
         loadCustomGLB(target, reader.result, target.targetH || 1.8);
       };
       reader.readAsArrayBuffer(file);
-    });
+    }
 
-    // --- INPUT & CAMERA ORBIT ---
+    uploadBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', e => { if (e.target.files[0]) applyGLBFile(e.target.files[0]); });
+    window.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) applyGLBFile(e.dataTransfer.files[0]); });
+
+    // --- KEYBOARD + VIRTUAL JOYSTICK + TOUCH BUTTONS ---
     const keys = {};
     window.addEventListener('keydown', e => { keys[e.code] = true; });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-    let camYaw = 0, camPitch = 0.32, isDragging = false, lastMouse = { x: 0, y: 0 };
-    window.addEventListener('mousedown', e => { isDragging = true; lastMouse = { x: e.clientX, y: e.clientY }; });
+    // Virtual Joystick state (-1..1 for x and y)
+    const stick = { x: 0, y: 0, touchId: null };
+    const stickZone = document.getElementById('stick-zone');
+    const stickKnob = document.getElementById('stick-knob');
+    const maxRadius = 42;
+
+    function updateStick(clientX, clientY) {
+      const rect = stickZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+      stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      stick.x = dx / maxRadius;
+      stick.y = dy / maxRadius; // positive = down/back, negative = up/forward
+    }
+
+    function resetStick() {
+      stick.touchId = null;
+      stick.x = 0;
+      stick.y = 0;
+      stickKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    stickZone.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      stick.touchId = t.identifier;
+      updateStick(t.clientX, t.clientY);
+    }, { passive: false });
+
+    stickZone.addEventListener('touchmove', e => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === stick.touchId) updateStick(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    stickZone.addEventListener('touchend', e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === stick.touchId) resetStick();
+      }
+    });
+    stickZone.addEventListener('touchcancel', resetStick);
+
+    // Touch Action Buttons (E and F)
+    let touchEHeld = false;
+    let touchFHeld = false;
+    const btnE = document.getElementById('btn-e');
+    const btnF = document.getElementById('btn-f');
+
+    btnE.addEventListener('touchstart', e => { e.preventDefault(); touchEHeld = true; btnE.classList.add('active'); }, { passive: false });
+    btnE.addEventListener('touchend', e => { e.preventDefault(); touchEHeld = false; btnE.classList.remove('active'); }, { passive: false });
+    btnE.addEventListener('touchcancel', () => { touchEHeld = false; btnE.classList.remove('active'); });
+
+    btnF.addEventListener('touchstart', e => { e.preventDefault(); touchFHeld = true; btnF.classList.add('active'); }, { passive: false });
+    btnF.addEventListener('touchend', e => { e.preventDefault(); touchFHeld = false; btnF.classList.remove('active'); }, { passive: false });
+    btnF.addEventListener('touchcancel', () => { touchFHeld = false; btnF.classList.remove('active'); });
+
+    // Camera Orbit (Mouse + Single Touch outside controls)
+    let camYaw = 0, camPitch = 0.32, isDragging = false, camTouchId = null, lastPointer = { x: 0, y: 0 };
+
+    window.addEventListener('mousedown', e => {
+      if (e.target.closest('#stick-zone, #action-pad, #glb-note')) return;
+      isDragging = true; lastPointer = { x: e.clientX, y: e.clientY };
+    });
     window.addEventListener('mouseup', () => { isDragging = false; });
     window.addEventListener('mousemove', e => {
       if (!isDragging) return;
-      camYaw -= (e.clientX - lastMouse.x) * 0.006;
-      camPitch = Math.max(0.08, Math.min(1.2, camPitch + (e.clientY - lastMouse.y) * 0.005));
-      lastMouse = { x: e.clientX, y: e.clientY };
+      camYaw -= (e.clientX - lastPointer.x) * 0.006;
+      camPitch = Math.max(0.08, Math.min(1.2, camPitch + (e.clientY - lastPointer.y) * 0.005));
+      lastPointer = { x: e.clientX, y: e.clientY };
     });
 
-    // --- STATE & COLLISION HELPERS ---
-    let activeVehicle = null;
+    window.addEventListener('touchstart', e => {
+      if (e.target.closest('#stick-zone, #action-pad, #glb-note')) return;
+      if (camTouchId !== null) return;
+      const t = e.changedTouches[0];
+      camTouchId = t.identifier;
+      lastPointer = { x: t.clientX, y: t.clientY };
+    }, { passive: true });
+
+    window.addEventListener('touchmove', e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === camTouchId) {
+          camYaw -= (t.clientX - lastPointer.x) * 0.0075;
+          camPitch = Math.max(0.08, Math.min(1.2, camPitch + (t.clientY - lastPointer.y) * 0.006));
+          lastPointer = { x: t.clientX, y: t.clientY };
+        }
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === camTouchId) camTouchId = null;
+      }
+    });
+
+    // --- COLLISION & MECH SMASH ---
     let hotwireProgress = 0;
     let eKeyLock = false;
     let wantedLevel = 0;
@@ -429,7 +589,7 @@
       }
     }
 
-    // --- UI ELEMENTS ---
+    // --- UI REFS ---
     const uiMode = document.getElementById('ui-mode');
     const uiSpeed = document.getElementById('ui-speed');
     const uiAlt = document.getElementById('ui-alt');
@@ -438,35 +598,37 @@
     const hwWrap = document.getElementById('hotwire-bar-wrap');
     const hwFill = document.getElementById('hotwire-fill');
 
-    // --- MAIN SIMULATION LOOP ---
+    // --- MAIN LOOP ---
     const clock = new THREE.Clock();
 
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
 
-      if (!activeVehicle) {
-        // === ON FOOT MODE ===
-        player.mesh.visible = true;
-        const moveSpeed = keys['ShiftLeft'] ? 12 : 6.5;
-        let forward = 0, turn = 0;
-        if (keys['KeyW'] || keys['ArrowUp']) forward += 1;
-        if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
-        if (keys['KeyA'] || keys['ArrowLeft']) turn += 1;
-        if (keys['KeyD'] || keys['ArrowRight']) turn -= 1;
+      const usePressed = Boolean(keys['KeyE'] || touchEHeld);
+      const smashBoostPressed = Boolean(keys['KeyF'] || keys['ShiftLeft'] || touchFHeld);
 
-        player.yaw += turn * 2.8 * dt;
-        const vx = Math.sin(player.yaw) * forward * moveSpeed;
-        const vz = Math.cos(player.yaw) * forward * moveSpeed;
-        player.pos.x += vx * dt;
-        player.pos.z += vz * dt;
+      // Combined analog input (-1..1)
+      let inForward = -stick.y;
+      let inTurn = -stick.x;
+      if (keys['KeyW'] || keys['ArrowUp']) inForward = 1;
+      if (keys['KeyS'] || keys['ArrowDown']) inForward = -1;
+      if (keys['KeyA'] || keys['ArrowLeft']) inTurn = 1;
+      if (keys['KeyD'] || keys['ArrowRight']) inTurn = -1;
+
+      if (!activeVehicle) {
+        player.mesh.visible = true;
+        const moveSpeed = smashBoostPressed ? 12 : 6.5;
+
+        player.yaw += inTurn * 2.8 * dt;
+        player.pos.x += Math.sin(player.yaw) * inForward * moveSpeed * dt;
+        player.pos.z += Math.cos(player.yaw) * inForward * moveSpeed * dt;
         resolveBuildingCollision(player.pos, player.radius);
 
         player.mesh.position.copy(player.pos);
         player.mesh.rotation.y = player.yaw;
-        player.speed = Math.abs(forward * moveSpeed);
+        player.speed = Math.abs(inForward * moveSpeed);
 
-        // Find nearest parked vehicle to hijack
         let nearest = null, minDist = 5.5;
         for (const v of vehicles) {
           const d = player.pos.distanceTo(v.pos);
@@ -476,10 +638,10 @@
         if (nearest) {
           promptEl.style.display = 'block';
           promptEl.textContent = nearest.hotwired
-            ? `Press [E] to Enter ${nearest.name}`
+            ? `Tap [E] to Enter ${nearest.name}`
             : `Hold [E] to Hotwire ${nearest.name}`;
 
-          if (keys['KeyE'] && !eKeyLock) {
+          if (usePressed && !eKeyLock) {
             if (nearest.hotwired) {
               activeVehicle = nearest;
               player.mesh.visible = false;
@@ -500,7 +662,7 @@
                 eKeyLock = true;
               }
             }
-          } else if (!keys['KeyE']) {
+          } else if (!usePressed) {
             hotwireProgress = 0;
             hwWrap.style.display = 'none';
           }
@@ -510,41 +672,36 @@
           hotwireProgress = 0;
         }
       } else {
-        // === VEHICLE / MECH / PLANE MODE ===
         const v = activeVehicle;
         promptEl.style.display = 'none';
 
-        // Exit vehicle (must be near ground)
-        if (keys['KeyE'] && !eKeyLock && v.pos.y < 1.5) {
+        if (usePressed && !eKeyLock && v.pos.y < 1.5) {
           v.speed *= 0.2;
           player.pos.set(v.pos.x - Math.cos(v.yaw) * (v.radius + 1.4), 0, v.pos.z + Math.sin(v.yaw) * (v.radius + 1.4));
           activeVehicle = null;
           eKeyLock = true;
         } else if (v.type === 'CAR') {
-          const accel = keys['KeyW'] ? 34 : (keys['KeyS'] ? -22 : 0);
+          const accel = inForward > 0.1 ? 34 * inForward : (inForward < -0.1 ? 22 * inForward : 0);
           v.speed += accel * dt;
           v.speed *= keys['Space'] ? 0.90 : 0.975;
-          v.speed = Math.max(-18, Math.min(54, v.speed));
+          v.speed = Math.max(-18, Math.min(smashBoostPressed ? 68 : 54, v.speed));
 
-          const steer = (keys['KeyA'] ? 1 : 0) - (keys['KeyD'] ? 1 : 0);
-          if (Math.abs(v.speed) > 0.5) v.yaw += steer * 2.3 * dt * Math.sign(v.speed);
+          if (Math.abs(v.speed) > 0.5) v.yaw += inTurn * 2.3 * dt * Math.sign(v.speed);
 
           v.pos.x += Math.sin(v.yaw) * v.speed * dt;
           v.pos.z += Math.cos(v.yaw) * v.speed * dt;
           if (resolveBuildingCollision(v.pos, v.radius)) v.speed *= -0.35;
 
         } else if (v.type === 'MECH') {
-          const walk = (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 0.6 : 0);
-          const turn = (keys['KeyA'] ? 1 : 0) - (keys['KeyD'] ? 1 : 0);
-          v.yaw += turn * 1.35 * dt;
-          v.speed = THREE.MathUtils.lerp(v.speed, walk * 13.5, 5 * dt);
+          v.yaw += inTurn * 1.35 * dt;
+          const targetSpeed = inForward * (smashBoostPressed ? 17.5 : 13.5);
+          v.speed = THREE.MathUtils.lerp(v.speed, targetSpeed, 5 * dt);
 
           v.pos.x += Math.sin(v.yaw) * v.speed * dt;
           v.pos.z += Math.cos(v.yaw) * v.speed * dt;
           resolveBuildingCollision(v.pos, v.radius);
-          checkMechSmash(v.pos, keys['KeyF'] ? 6.0 : 4.2);
+          checkMechSmash(v.pos, smashBoostPressed ? 6.2 : 4.2);
 
-          // Procedural hydraulic leg stomp animation
           if (v.mesh.userData.legs) {
             const stride = Math.sin(performance.now() * 0.008) * (Math.abs(v.speed) / 13.5) * 0.45;
             v.mesh.userData.legs[0].rotation.x = stride;
@@ -552,18 +709,21 @@
           }
 
         } else if (v.type === 'PLANE') {
-          const throttle = keys['KeyW'] ? 38 : (keys['KeyS'] ? -28 : 0);
+          const throttle = inForward > 0.1 ? 38 * inForward : (inForward < -0.1 ? 28 * inForward : 0);
           v.speed = THREE.MathUtils.clamp(v.speed + throttle * dt, 0, 88);
-          if (!keys['KeyW'] && !keys['KeyS']) v.speed *= 0.994;
+          if (Math.abs(inForward) <= 0.1) v.speed *= 0.994;
 
-          const yawInput = (keys['KeyA'] ? 1 : 0) - (keys['KeyD'] ? 1 : 0);
-          const pitchInput = (keys['ArrowDown'] || keys['KeyQ'] ? 1 : 0) - (keys['ArrowUp'] || keys['KeyZ'] ? 1 : 0);
+          v.yaw += inTurn * (v.pos.y > 0.5 ? 1.15 : 1.6) * dt;
+          v.roll = THREE.MathUtils.lerp(v.roll, -inTurn * 0.55, 4 * dt);
 
-          v.yaw += yawInput * (v.pos.y > 0.5 ? 1.15 : 1.6) * dt;
-          v.roll = THREE.MathUtils.lerp(v.roll, -yawInput * 0.55, 4 * dt);
+          // Pitch via stick Y when airborne or ArrowUp/ArrowDown
+          let pitchCmd = 0;
+          if (keys['ArrowDown'] || keys['KeyQ']) pitchCmd += 1;
+          if (keys['ArrowUp'] || keys['KeyZ']) pitchCmd -= 1;
+          if (v.pos.y > 1.0 && Math.abs(stick.y) > 0.25) pitchCmd += stick.y * 0.85;
 
           if (v.speed > 26) {
-            v.pitch = THREE.MathUtils.clamp(v.pitch + pitchInput * 1.1 * dt, -0.55, 0.65);
+            v.pitch = THREE.MathUtils.clamp(v.pitch + pitchCmd * 1.1 * dt, -0.55, 0.65);
           } else {
             v.pitch = THREE.MathUtils.lerp(v.pitch, 0, 4 * dt);
           }
@@ -575,7 +735,6 @@
           );
           v.pos.addScaledVector(forwardVec, v.speed * dt);
 
-          // Gravity vs aerodynamic lift
           const lift = Math.min(1, v.speed / 28);
           v.pos.y -= (1 - lift) * 9.8 * dt;
           if (v.pos.y <= 0) {
@@ -594,12 +753,15 @@
         v.mesh.rotation.z = v.roll;
       }
 
-      if (!keys['KeyE']) eKeyLock = false;
+      if (!usePressed) eKeyLock = false;
 
-      // --- SMOOTH CHASE / ORBIT CAMERA ---
+      // --- CAMERA ---
       const targetPos = activeVehicle ? activeVehicle.pos : player.pos;
       const targetYaw = activeVehicle ? activeVehicle.yaw : player.yaw;
-      const dist = activeVehicle ? (activeVehicle.type === 'PLANE' ? 18 : activeVehicle.type === 'MECH' ? 14 : 10.5) : 6.5;
+      const isPhone = window.innerWidth < 640;
+      const dist = activeVehicle
+        ? (activeVehicle.type === 'PLANE' ? 20 : activeVehicle.type === 'MECH' ? 15 : 11.5)
+        : (isPhone ? 7.5 : 6.5);
       const heightOffset = activeVehicle && activeVehicle.type === 'MECH' ? 3.5 : 1.8;
 
       const totalYaw = targetYaw + camYaw;
@@ -611,12 +773,12 @@
       camera.position.lerp(desiredCam, 1 - Math.exp(-8 * dt));
       camera.lookAt(targetPos.x, targetPos.y + heightOffset, targetPos.z);
 
-      // --- HUD UPDATE ---
+      // --- HUD ---
       const active = activeVehicle || player;
       uiMode.textContent = active.name;
       uiSpeed.textContent = `${Math.round(Math.abs(active.speed) * 3.6)} km/h`;
       uiAlt.textContent = `${Math.round(active.pos.y)} m`;
-      const heatLabels = ['CLEAN', '1★ STOLEN ASSET', '2★ PROPERTY DAMAGE', '3★ AIRSPACE VIOLATION'];
+      const heatLabels = ['CLEAN', '1★ STOLEN', '2★ DAMAGE', '3★ AIRSPACE'];
       const heatColors = ['#4ade80', '#facc15', '#fb923c', '#f87171'];
       if (activeVehicle && activeVehicle.type === 'PLANE' && activeVehicle.pos.y > 25) wantedLevel = Math.max(wantedLevel, 3);
       uiHeat.textContent = heatLabels[wantedLevel];
